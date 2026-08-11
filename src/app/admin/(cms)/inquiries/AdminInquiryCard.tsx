@@ -2,11 +2,15 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Mail, Phone, Trash2, ChevronDown, ChevronUp, Building2, Wallet } from 'lucide-react';
+import { Mail, Phone, Trash2, ChevronDown, ChevronUp, Building2, Wallet, Loader2 } from 'lucide-react';
 import { cn, formatDate, statusColor } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/confirm';
+import { useToast } from '@/components/ui/toast';
 
 export function AdminInquiryCard({ inquiry }: { inquiry: any }) {
   const router = useRouter();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const [expanded, setExpanded] = useState(inquiry.status === 'new');
   const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -14,24 +18,42 @@ export function AdminInquiryCard({ inquiry }: { inquiry: any }) {
   const updateStatus = async (status: string) => {
     setUpdating(true);
     try {
-      await fetch(`/api/inquiries/${inquiry.id}`, {
+      const res = await fetch(`/api/inquiries/${inquiry.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       });
-      router.refresh();
+      if (res.ok) {
+        toast(status === 'new' ? 'Inquiry reopened' : `Marked as ${status}`);
+        router.refresh();
+      } else {
+        toast('Failed to update inquiry', 'error');
+      }
     } finally {
       setUpdating(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Delete inquiry from ${inquiry.name}?`)) return;
+    const ok = await confirm({
+      title: 'Delete inquiry?',
+      message: `The inquiry from ${inquiry.name} will be permanently deleted.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
-      await fetch(`/api/inquiries/${inquiry.id}`, { method: 'DELETE' });
-      router.refresh();
-    } finally {
+      const res = await fetch(`/api/inquiries/${inquiry.id}`, { method: 'DELETE' });
+      if (res.ok) {
+        toast('Inquiry deleted');
+        router.refresh();
+      } else {
+        toast('Failed to delete inquiry', 'error');
+        setDeleting(false);
+      }
+    } catch {
+      toast('Network error', 'error');
       setDeleting(false);
     }
   };
@@ -156,7 +178,7 @@ export function AdminInquiryCard({ inquiry }: { inquiry: any }) {
             className="w-8 h-8 rounded-md hover:bg-red-50 flex items-center justify-center text-brand-400 hover:text-red-600 transition disabled:opacity-50"
             aria-label="Delete"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>

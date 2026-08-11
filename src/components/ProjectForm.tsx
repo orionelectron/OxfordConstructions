@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft, X, Plus, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Save, X, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { ImageUploader } from '@/components/ImageUploader';
+import { useToast } from '@/components/ui/toast';
 
 interface ProjectFormProps {
   initial?: any;
@@ -12,6 +14,7 @@ interface ProjectFormProps {
 
 export function ProjectForm({ initial, mode }: ProjectFormProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -30,7 +33,6 @@ export function ProjectForm({ initial, mode }: ProjectFormProps) {
     featured: initial?.featured || false,
     gallery: initial?.gallery || [],
   });
-  const [newImage, setNewImage] = useState('');
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -45,10 +47,9 @@ export function ProjectForm({ initial, mode }: ProjectFormProps) {
     }
   };
 
-  const addImage = () => {
-    if (newImage.trim()) {
-      setForm((f) => ({ ...f, gallery: [...f.gallery, newImage.trim()] }));
-      setNewImage('');
+  const addImage = (url: string) => {
+    if (url.trim()) {
+      setForm((f) => ({ ...f, gallery: [...f.gallery, url.trim()] }));
     }
   };
 
@@ -60,6 +61,11 @@ export function ProjectForm({ initial, mode }: ProjectFormProps) {
     e.preventDefault();
     setSaving(true);
     setError('');
+    if (!form.cover_image.trim()) {
+      setError('Please add a cover image.');
+      setSaving(false);
+      return;
+    }
     try {
       const url = mode === 'create' ? '/api/projects' : `/api/projects/${initial.id}`;
       const method = mode === 'create' ? 'POST' : 'PUT';
@@ -74,6 +80,7 @@ export function ProjectForm({ initial, mode }: ProjectFormProps) {
         setSaving(false);
         return;
       }
+      toast(mode === 'create' ? 'Project created' : 'Project saved');
       router.push('/admin/projects');
       router.refresh();
     } catch (err) {
@@ -84,16 +91,6 @@ export function ProjectForm({ initial, mode }: ProjectFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Link
-          href="/admin/projects"
-          className="inline-flex items-center gap-2 text-sm text-brand-600 hover:text-brand-900"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Projects
-        </Link>
-      </div>
-
       <div className="bg-white rounded-lg border border-brand-100 p-6 space-y-5">
         <h2 className="font-display text-xl font-bold text-brand-900">Basic Information</h2>
         <div>
@@ -242,42 +239,27 @@ export function ProjectForm({ initial, mode }: ProjectFormProps) {
 
       <div className="bg-white rounded-lg border border-brand-100 p-6 space-y-5">
         <h2 className="font-display text-xl font-bold text-brand-900">Images</h2>
-        <div>
-          <label className="label-field">Cover Image URL *</label>
-          <input
-            type="url"
-            name="cover_image"
-            required
-            value={form.cover_image}
-            onChange={handleChange}
-            className="input-field"
-            placeholder="https://images.unsplash.com/..."
-          />
-          {form.cover_image && (
-            <div className="mt-3 relative aspect-video rounded-md overflow-hidden bg-brand-100 max-w-md">
-              <img src={form.cover_image} alt="Cover" className="w-full h-full object-cover" />
-            </div>
-          )}
-        </div>
+        <ImageUploader
+          label="Cover Image"
+          required
+          value={form.cover_image}
+          onChange={(url) => setForm((f) => ({ ...f, cover_image: url }))}
+          helper="JPG, PNG, WEBP or GIF up to 5MB."
+        />
 
         <div className="pt-3 border-t border-brand-100">
           <label className="label-field">Gallery Images</label>
-          <div className="flex gap-2 mb-3">
-            <input
-              type="url"
-              value={newImage}
-              onChange={(e) => setNewImage(e.target.value)}
-              className="input-field"
-              placeholder="Image URL"
-            />
-            <button type="button" onClick={addImage} className="btn-secondary !px-4">
-              <Plus className="w-4 h-4" />
-            </button>
-          </div>
+          <ImageUploader
+            label="Add to gallery"
+            value=""
+            onChange={(url) => addImage(url)}
+            previewClassName="w-40 aspect-square rounded-md overflow-hidden bg-brand-100"
+            helper="Upload one at a time. JPG, PNG, WEBP or GIF up to 5MB."
+          />
           {form.gallery.length === 0 ? (
-            <p className="text-sm text-brand-500 italic">No gallery images yet.</p>
+            <p className="text-sm text-brand-500 italic mt-3">No gallery images yet.</p>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
               {form.gallery.map((img: string, i: number) => (
                 <div
                   key={i}

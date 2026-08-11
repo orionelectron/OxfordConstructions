@@ -2,8 +2,12 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { Save, Loader2, PenLine, Eye, Columns2 } from 'lucide-react';
+import { ImageUploader } from '@/components/ImageUploader';
+import { MarkdownPreview } from '@/components/admin/MarkdownPreview';
+import { useToast } from '@/components/ui/toast';
+import { cn } from '@/lib/utils';
 
 interface PostFormProps {
   initial?: any;
@@ -18,10 +22,20 @@ const CATEGORIES = [
   { value: 'careers', label: 'Careers' },
 ];
 
+const VIEWS = [
+  { value: 'write', label: 'Write', icon: PenLine },
+  { value: 'preview', label: 'Preview', icon: Eye },
+  { value: 'split', label: 'Split', icon: Columns2 },
+] as const;
+
+type ViewMode = (typeof VIEWS)[number]['value'];
+
 export function PostForm({ initial, mode }: PostFormProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [view, setView] = useState<ViewMode>('write');
 
   const [form, setForm] = useState({
     title: initial?.title || '',
@@ -47,10 +61,17 @@ export function PostForm({ initial, mode }: PostFormProps) {
     }
   };
 
+  const wordCount = form.body.trim() ? form.body.trim().split(/\s+/).length : 0;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError('');
+    if (!form.cover_image.trim()) {
+      setError('Please add a cover image.');
+      setSaving(false);
+      return;
+    }
     try {
       const url = mode === 'create' ? '/api/posts' : `/api/posts/${initial.id}`;
       const method = mode === 'create' ? 'POST' : 'PUT';
@@ -65,6 +86,7 @@ export function PostForm({ initial, mode }: PostFormProps) {
         setSaving(false);
         return;
       }
+      toast(form.published ? 'Post published' : 'Draft saved');
       router.push('/admin/posts');
       router.refresh();
     } catch (err) {
@@ -75,14 +97,6 @@ export function PostForm({ initial, mode }: PostFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <Link
-        href="/admin/posts"
-        className="inline-flex items-center gap-2 text-sm text-brand-600 hover:text-brand-900"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to Posts
-      </Link>
-
       <div className="bg-white rounded-lg border border-brand-100 p-6 space-y-5">
         <h2 className="font-display text-xl font-bold text-brand-900">Article</h2>
         <div>
@@ -110,18 +124,56 @@ export function PostForm({ initial, mode }: PostFormProps) {
           />
         </div>
         <div>
-          <label className="label-field">Body *</label>
-          <textarea
-            name="body"
-            required
-            rows={14}
-            value={form.body}
-            onChange={handleChange}
-            className="input-field font-mono text-sm"
-            placeholder="Write your article here. Use blank lines to separate paragraphs. Use **text** for bold."
-          />
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label className="label-field !mb-0">Body *</label>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-brand-500">{wordCount} words</span>
+              <div className="flex items-center gap-1 p-1 bg-brand-100/70 rounded-md">
+                {VIEWS.map((v) => (
+                  <button
+                    key={v.value}
+                    type="button"
+                    onClick={() => setView(v.value)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded transition',
+                      view === v.value
+                        ? 'bg-white text-brand-900 shadow-sm'
+                        : 'text-brand-500 hover:text-brand-800'
+                    )}
+                  >
+                    <v.icon className="w-3 h-3" />
+                    {v.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div
+            className={cn(
+              'grid gap-4',
+              view === 'split' && 'md:grid-cols-2'
+            )}
+          >
+            {(view === 'write' || view === 'split') && (
+              <textarea
+                name="body"
+                required
+                rows={14}
+                value={form.body}
+                onChange={handleChange}
+                className="input-field font-mono text-sm"
+                placeholder="Write your article here. Use blank lines to separate paragraphs. Wrap a whole paragraph in **double asterisks** to make it bold."
+              />
+            )}
+            {(view === 'preview' || view === 'split') && (
+              <div className="rounded-md border border-brand-100 bg-brand-50/40 p-5 min-h-[240px]">
+                <MarkdownPreview content={form.body} />
+              </div>
+            )}
+          </div>
           <p className="text-xs text-brand-500 mt-1.5">
-            Tip: separate paragraphs with blank lines. Wrap key points in **double asterisks** to bold them.
+            Tip: separate paragraphs with blank lines. Wrap a whole paragraph in{' '}
+            <span className="font-mono">**double asterisks**</span> to bold it.
           </p>
         </div>
       </div>
@@ -167,21 +219,13 @@ export function PostForm({ initial, mode }: PostFormProps) {
             />
           </div>
           <div className="md:col-span-2">
-            <label className="label-field">Cover Image URL *</label>
-            <input
-              type="url"
-              name="cover_image"
+            <ImageUploader
+              label="Cover Image"
               required
               value={form.cover_image}
-              onChange={handleChange}
-              className="input-field"
-              placeholder="https://images.unsplash.com/..."
+              onChange={(url) => setForm((f) => ({ ...f, cover_image: url }))}
+              helper="JPG, PNG, WEBP or GIF up to 5MB."
             />
-            {form.cover_image && (
-              <div className="mt-3 relative aspect-video rounded-md overflow-hidden bg-brand-100 max-w-md">
-                <img src={form.cover_image} alt="Cover" className="w-full h-full object-cover" />
-              </div>
-            )}
           </div>
         </div>
         <div className="flex items-center gap-2 pt-2">

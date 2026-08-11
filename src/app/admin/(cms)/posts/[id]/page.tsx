@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { PostForm } from '@/components/PostForm';
 import { getPostById } from '@/lib/queries';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,10 +16,11 @@ export default async function EditPostPage({
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="font-display text-3xl font-bold text-brand-900">Edit Article</h1>
-        <p className="text-brand-600 mt-1 line-clamp-1">{post.title}</p>
-      </div>
+      <PageHeader
+        title="Edit Article"
+        subtitle={post.title}
+        crumbs={[{ label: 'News & Articles', href: '/admin/posts' }, { label: 'Edit' }]}
+      />
       <PostForm mode="edit" initial={post} />
     </div>
   );

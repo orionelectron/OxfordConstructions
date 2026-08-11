@@ -1,6 +1,7 @@
 import { getDb, NewsletterSubscriberRow } from '@/lib/db';
 import { AdminSubscriberRow } from './AdminSubscriberRow';
 import { ExportButton } from './ExportButton';
+import { PageHeader } from '@/components/admin/PageHeader';
 import { Mail } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -11,17 +12,16 @@ export default function AdminNewsletterPage() {
     .prepare('SELECT * FROM newsletter_subscribers ORDER BY created_at DESC')
     .all() as NewsletterSubscriberRow[];
 
+  const active = subs.filter((s) => s.status === 'active').length;
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-brand-900">Newsletter Subscribers</h1>
-          <p className="text-brand-600 mt-1">
-            {subs.length} total · {subs.filter((s) => s.status === 'active').length} active
-          </p>
-        </div>
-        {subs.length > 0 && <ExportButton />}
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Newsletter Subscribers"
+        subtitle={`${subs.length} total · ${active} active`}
+        crumbs={[{ label: 'Newsletter' }]}
+        actions={subs.length > 0 ? <ExportButton /> : undefined}
+      />
 
       <div className="bg-white rounded-lg border border-brand-100 overflow-hidden">
         {subs.length === 0 ? (

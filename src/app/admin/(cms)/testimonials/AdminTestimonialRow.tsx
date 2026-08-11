@@ -3,24 +3,36 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Edit, Trash2, Star, Quote } from 'lucide-react';
+import { Edit, Trash2, Star, Quote, Loader2 } from 'lucide-react';
+import { useConfirm } from '@/components/ui/confirm';
+import { useToast } from '@/components/ui/toast';
 
 export function AdminTestimonialRow({ testimonial }: { testimonial: any }) {
   const router = useRouter();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!confirm(`Delete testimonial from ${testimonial.client_name}?`)) return;
+    const ok = await confirm({
+      title: 'Delete testimonial?',
+      message: `The testimonial from ${testimonial.client_name} will be permanently deleted.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/testimonials/${testimonial.id}`, { method: 'DELETE' });
-      if (res.ok) router.refresh();
-      else {
-        alert('Failed to delete');
+      if (res.ok) {
+        toast('Testimonial deleted');
+        router.refresh();
+      } else {
+        toast('Failed to delete testimonial', 'error');
         setDeleting(false);
       }
     } catch {
-      alert('Network error');
+      toast('Network error', 'error');
       setDeleting(false);
     }
   };
@@ -64,7 +76,7 @@ export function AdminTestimonialRow({ testimonial }: { testimonial: any }) {
           className="w-8 h-8 rounded-md hover:bg-red-50 flex items-center justify-center text-brand-600 hover:text-red-600 disabled:opacity-50"
           aria-label="Delete"
         >
-          <Trash2 className="w-4 h-4" />
+          {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </button>
       </div>
     </div>

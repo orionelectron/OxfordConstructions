@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft, X, Plus, Loader2 } from 'lucide-react';
+import { Save, X, Plus, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { ImageUploader } from '@/components/ImageUploader';
+import { useToast } from '@/components/ui/toast';
 
 interface SpecialistFormProps {
   initial?: any;
@@ -12,6 +14,7 @@ interface SpecialistFormProps {
 
 export function SpecialistForm({ initial, mode }: SpecialistFormProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -73,6 +76,7 @@ export function SpecialistForm({ initial, mode }: SpecialistFormProps) {
         setSaving(false);
         return;
       }
+      toast(mode === 'create' ? 'Specialist added' : 'Specialist saved');
       router.push('/admin/specialists');
       router.refresh();
     } catch (err) {
@@ -83,16 +87,6 @@ export function SpecialistForm({ initial, mode }: SpecialistFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div>
-        <Link
-          href="/admin/specialists"
-          className="inline-flex items-center gap-2 text-sm text-brand-600 hover:text-brand-900"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Specialists
-        </Link>
-      </div>
-
       <div className="bg-white rounded-lg border border-brand-100 p-6 space-y-5">
         <h2 className="font-display text-xl font-bold text-brand-900">Basic Information</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -218,20 +212,13 @@ export function SpecialistForm({ initial, mode }: SpecialistFormProps) {
       <div className="bg-white rounded-lg border border-brand-100 p-6 space-y-5">
         <h2 className="font-display text-xl font-bold text-brand-900">Profile & Expertise</h2>
         <div>
-          <label className="label-field">Avatar URL</label>
-          <input
-            type="url"
-            name="avatar"
+          <ImageUploader
+            label="Avatar"
             value={form.avatar}
-            onChange={handleChange}
-            className="input-field"
-            placeholder="https://images.unsplash.com/..."
+            onChange={(url) => setForm((f) => ({ ...f, avatar: url }))}
+            previewClassName="w-32 h-32 rounded-full overflow-hidden bg-brand-100"
+            helper="JPG, PNG, WEBP or GIF up to 5MB."
           />
-          {form.avatar && (
-            <div className="mt-3 relative w-32 h-32 rounded-full overflow-hidden bg-brand-100">
-              <img src={form.avatar} alt="Avatar" className="w-full h-full object-cover" />
-            </div>
-          )}
         </div>
         <div>
           <label className="label-field">Areas of Expertise</label>

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { ProjectForm } from '@/components/ProjectForm';
 import { getProjectById } from '@/lib/queries';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,10 +16,11 @@ export default async function EditProjectPage({
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="font-display text-3xl font-bold text-brand-900">Edit Project</h1>
-        <p className="text-brand-600 mt-1">{project.title}</p>
-      </div>
+      <PageHeader
+        title="Edit Project"
+        subtitle={project.title}
+        crumbs={[{ label: 'Projects', href: '/admin/projects' }, { label: 'Edit' }]}
+      />
       <ProjectForm mode="edit" initial={project} />
     </div>
   );

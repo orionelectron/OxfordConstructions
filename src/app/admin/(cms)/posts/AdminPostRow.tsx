@@ -3,25 +3,37 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Edit, Trash2, Eye, EyeOff } from 'lucide-react';
+import { Edit, Trash2, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/confirm';
+import { useToast } from '@/components/ui/toast';
 
 export function AdminPostRow({ post }: { post: any }) {
   const router = useRouter();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!confirm(`Delete "${post.title}"? This cannot be undone.`)) return;
+    const ok = await confirm({
+      title: 'Delete article?',
+      message: `"${post.title}" will be permanently deleted. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/posts/${post.id}`, { method: 'DELETE' });
-      if (res.ok) router.refresh();
-      else {
-        alert('Failed to delete');
+      if (res.ok) {
+        toast('Article deleted');
+        router.refresh();
+      } else {
+        toast('Failed to delete article', 'error');
         setDeleting(false);
       }
     } catch {
-      alert('Network error');
+      toast('Network error', 'error');
       setDeleting(false);
     }
   };
@@ -67,7 +79,7 @@ export function AdminPostRow({ post }: { post: any }) {
             className="w-8 h-8 rounded-md hover:bg-red-50 flex items-center justify-center text-brand-600 hover:text-red-600 disabled:opacity-50"
             aria-label="Delete"
           >
-            <Trash2 className="w-4 h-4" />
+            {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-4 h-4" />}
           </button>
         </div>
       </td>

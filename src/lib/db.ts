@@ -140,15 +140,15 @@ function initSchema(db: Database.Database) {
     );
   `);
 
-  // Seed admin user if not exists
+  // Seed admin user if not exists (INSERT OR IGNORE keeps this race-safe across
+  // parallel build workers that each open their own DB connection)
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@oxfordconstructions.com.np';
   const adminPassword = process.env.ADMIN_PASSWORD || 'Oxford@2024';
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
-  if (!existing) {
-    const hash = bcrypt.hashSync(adminPassword, 10);
-    db.prepare(
-      'INSERT INTO users (email, password_hash, name, role) VALUES (?, ?, ?, ?)'
-    ).run(adminEmail, hash, 'Administrator', 'admin');
+  const hash = bcrypt.hashSync(adminPassword, 10);
+  const result = db
+    .prepare('INSERT OR IGNORE INTO users (email, password_hash, name, role) VALUES (?, ?, ?, ?)')
+    .run(adminEmail, hash, 'Administrator', 'admin');
+  if (result.changes > 0) {
     console.log(`[db] seeded admin user: ${adminEmail}`);
   }
 }

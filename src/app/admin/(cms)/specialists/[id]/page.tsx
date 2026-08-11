@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { SpecialistForm } from '@/components/SpecialistForm';
 import { getSpecialistById } from '@/lib/queries';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,10 +16,11 @@ export default async function EditSpecialistPage({
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="font-display text-3xl font-bold text-brand-900">Edit Specialist</h1>
-        <p className="text-brand-600 mt-1">{specialist.name}</p>
-      </div>
+      <PageHeader
+        title="Edit Specialist"
+        subtitle={specialist.name}
+        crumbs={[{ label: 'Specialists', href: '/admin/specialists' }, { label: 'Edit' }]}
+      />
       <SpecialistForm mode="edit" initial={specialist} />
     </div>
   );

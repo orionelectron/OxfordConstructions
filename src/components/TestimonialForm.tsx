@@ -2,8 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Save, ArrowLeft, Loader2, Star } from 'lucide-react';
+import { Save, Loader2, Star } from 'lucide-react';
 import Link from 'next/link';
+import { ImageUploader } from '@/components/ImageUploader';
+import { useToast } from '@/components/ui/toast';
 
 interface TestimonialFormProps {
   initial?: any;
@@ -13,6 +15,7 @@ interface TestimonialFormProps {
 
 export function TestimonialForm({ initial, mode, projects }: TestimonialFormProps) {
   const router = useRouter();
+  const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -62,6 +65,7 @@ export function TestimonialForm({ initial, mode, projects }: TestimonialFormProp
         setSaving(false);
         return;
       }
+      toast(mode === 'create' ? 'Testimonial added' : 'Testimonial saved');
       router.push('/admin/testimonials');
       router.refresh();
     } catch (err) {
@@ -72,14 +76,6 @@ export function TestimonialForm({ initial, mode, projects }: TestimonialFormProp
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <Link
-        href="/admin/testimonials"
-        className="inline-flex items-center gap-2 text-sm text-brand-600 hover:text-brand-900"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to Testimonials
-      </Link>
-
       <div className="bg-white rounded-lg border border-brand-100 p-6 space-y-5">
         <h2 className="font-display text-xl font-bold text-brand-900">Client</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -116,14 +112,12 @@ export function TestimonialForm({ initial, mode, projects }: TestimonialFormProp
             />
           </div>
           <div>
-            <label className="label-field">Client Avatar URL</label>
-            <input
-              type="url"
-              name="client_avatar"
+            <ImageUploader
+              label="Client Avatar"
               value={form.client_avatar}
-              onChange={handleChange}
-              className="input-field"
-              placeholder="https://..."
+              onChange={(url) => setForm((f) => ({ ...f, client_avatar: url }))}
+              previewClassName="w-24 h-24 rounded-full overflow-hidden bg-brand-100"
+              helper="JPG, PNG, WEBP or GIF up to 5MB."
             />
           </div>
         </div>

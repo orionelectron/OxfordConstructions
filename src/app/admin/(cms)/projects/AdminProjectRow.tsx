@@ -4,26 +4,37 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Edit, Trash2, Star } from 'lucide-react';
+import { Edit, Trash2, Star, Loader2 } from 'lucide-react';
 import { cn, statusColor } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/confirm';
+import { useToast } from '@/components/ui/toast';
 
 export function AdminProjectRow({ project }: { project: any }) {
   const router = useRouter();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!confirm(`Delete "${project.title}"? This cannot be undone.`)) return;
+    const ok = await confirm({
+      title: 'Delete project?',
+      message: `"${project.title}" will be permanently deleted. This cannot be undone.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/projects/${project.id}`, { method: 'DELETE' });
       if (res.ok) {
+        toast('Project deleted');
         router.refresh();
       } else {
-        alert('Failed to delete');
+        toast('Failed to delete project', 'error');
         setDeleting(false);
       }
     } catch (err) {
-      alert('Network error');
+      toast('Network error', 'error');
       setDeleting(false);
     }
   };
@@ -76,7 +87,7 @@ export function AdminProjectRow({ project }: { project: any }) {
             className="w-8 h-8 rounded-md hover:bg-red-50 flex items-center justify-center text-brand-600 hover:text-red-600 disabled:opacity-50"
             aria-label="Delete"
           >
-            <Trash2 className="w-4 h-4" />
+            {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-4 h-4" />}
           </button>
         </div>
       </td>

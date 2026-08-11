@@ -1,5 +1,6 @@
 import { getDb, InquiryRow } from '@/lib/db';
 import { AdminInquiryCard } from './AdminInquiryCard';
+import { PageHeader } from '@/components/admin/PageHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,13 +15,12 @@ export default function AdminInquiriesPage() {
   const closedCount = inquiries.filter((i) => i.status === 'closed').length;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-brand-900">Inquiries</h1>
-        <p className="text-brand-600 mt-1">
-          {inquiries.length} total · {newCount} new · {contactedCount} contacted · {closedCount} closed
-        </p>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Inquiries"
+        subtitle={`${inquiries.length} total · ${newCount} new · ${contactedCount} contacted · ${closedCount} closed`}
+        crumbs={[{ label: 'Inquiries' }]}
+      />
 
       <div className="space-y-4">
         {inquiries.length === 0 ? (

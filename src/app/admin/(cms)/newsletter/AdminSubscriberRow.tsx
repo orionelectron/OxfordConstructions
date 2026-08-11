@@ -2,19 +2,36 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Loader2 } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
+import { useConfirm } from '@/components/ui/confirm';
+import { useToast } from '@/components/ui/toast';
 
 export function AdminSubscriberRow({ sub }: { sub: any }) {
   const router = useRouter();
+  const { confirm } = useConfirm();
+  const { toast } = useToast();
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async () => {
-    if (!confirm(`Remove ${sub.email} from the list?`)) return;
+    const ok = await confirm({
+      title: 'Remove subscriber?',
+      message: `${sub.email} will be removed from the newsletter list.`,
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
-      await fetch(`/api/newsletter?id=${sub.id}`, { method: 'DELETE' });
-      router.refresh();
+      const res = await fetch(`/api/newsletter?id=${sub.id}`, { method: 'DELETE' });
+      if (res.ok) {
+        toast('Subscriber removed');
+        router.refresh();
+      } else {
+        toast('Failed to remove subscriber', 'error');
+      }
+    } catch {
+      toast('Network error', 'error');
     } finally {
       setDeleting(false);
     }
@@ -47,7 +64,7 @@ export function AdminSubscriberRow({ sub }: { sub: any }) {
           className="w-8 h-8 rounded-md hover:bg-red-50 flex items-center justify-center text-brand-600 hover:text-red-600 disabled:opacity-50"
           aria-label="Delete"
         >
-          <Trash2 className="w-4 h-4" />
+          {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-4 h-4" />}
         </button>
       </td>
     </tr>

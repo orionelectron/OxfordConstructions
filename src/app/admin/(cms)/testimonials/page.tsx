@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getDb, TestimonialRow } from '@/lib/db';
 import { AdminTestimonialRow } from './AdminTestimonialRow';
+import { PageHeader } from '@/components/admin/PageHeader';
 import { Plus } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -12,20 +13,18 @@ export default function AdminTestimonialsPage() {
     .all() as TestimonialRow[];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-brand-900">Testimonials</h1>
-          <p className="text-brand-600 mt-1">
-            {testimonials.length} total · {testimonials.filter((t) => t.featured).length} featured
-          </p>
-        </div>
-        <Link href="/admin/testimonials/new" className="btn-primary">
-          <Plus className="w-4 h-4" />
-          Add Testimonial
-        </Link>
-      </div>
-
+    <div className="space-y-5">
+      <PageHeader
+        title="Testimonials"
+        subtitle={`${testimonials.length} total · ${testimonials.filter((t) => t.featured).length} featured`}
+        crumbs={[{ label: 'Testimonials' }]}
+        actions={
+          <Link href="/admin/testimonials/new" className="btn-primary">
+            <Plus className="w-4 h-4" />
+            Add Testimonial
+          </Link>
+        }
+      />
       <div className="bg-white rounded-lg border border-brand-100 overflow-hidden">
         {testimonials.length === 0 ? (
           <div className="text-center py-20">
